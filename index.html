@@ -734,6 +734,53 @@
       --text-dark:#392632; --text-muted:#806d78; --accent-rgb:58,16,37; --gold-rgb:210,160,82; --gold-light-rgb:240,211,160;
     }
     @media (max-width: 600px) { .palette-choice { font-size:.61rem; padding:.42rem .58rem; } }
+    /* Floating Background Music Control */
+    .music-toggle {
+      position: fixed;
+      right: 26px;
+      bottom: 20px;
+      z-index: 90;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1rem;
+      background-color: var(--emerald-deep);
+      color: var(--bg-ivory);
+      border: 1px solid var(--gold-rich);
+      border-radius: 999px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 20px rgba(11, 59, 54, 0.22);
+      cursor: pointer;
+      transition: background-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .music-toggle:hover {
+      background-color: var(--emerald-mid);
+      transform: translateY(-2px);
+    }
+
+    .music-toggle.is-playing .music-icon {
+      display: inline-block;
+      animation: musicPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes musicPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.15); }
+    }
+
+    @media (max-width: 768px) {
+      .music-toggle {
+        right: 16px;
+        bottom: 14px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.66rem;
+      }
+    }
 
   </style>
 </head>
@@ -1001,6 +1048,20 @@
   </main>
 
   <div class="toast" id="toast">Invitation link copied to clipboard</div>
+  <!-- Background Music -->
+  <audio id="bg-music" loop preload="metadata">
+    <source src="./wedding-music.m4a" type="audio/mp4" />
+  </audio>
+  <button
+    id="music-toggle"
+    type="button"
+    class="music-toggle"
+    aria-pressed="false"
+    aria-label="Play background music"
+  >
+    <span class="music-icon" aria-hidden="true">&#9835;</span>
+    <span class="music-label">Music Off</span>
+  </button>
 
 
   <script>
@@ -1132,6 +1193,54 @@
         copyLink();
       }
     }
+	      // Background Music Controller
+    (function () {
+      const audio = document.getElementById('bg-music');
+      const btn = document.getElementById('music-toggle');
+      const label = btn ? btn.querySelector('.music-label') : null;
+      if (!audio || !btn || !label) return;
+
+      audio.volume = 0.35;
+      let userPaused = false;
+
+      function syncMusicUI() {
+        const playing = !audio.paused;
+        btn.classList.toggle('is-playing', playing);
+        btn.setAttribute('aria-pressed', String(playing));
+        btn.setAttribute('aria-label', playing ? 'Pause background music' : 'Play background music');
+        label.textContent = playing ? 'Music On' : 'Music Off';
+      }
+
+      function tryPlayMusic() {
+        audio.play().then(syncMusicUI).catch(syncMusicUI);
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (audio.paused) {
+          userPaused = false;
+          tryPlayMusic();
+        } else {
+          userPaused = true;
+          audio.pause();
+          syncMusicUI();
+        }
+      });
+
+      // Start playback on the guest's first tap or keypress (browser autoplay policy)
+      function unlockAudio() {
+        if (!userPaused && audio.paused) {
+          tryPlayMusic();
+        }
+      }
+
+      document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+      document.addEventListener('keydown', unlockAudio, { once: true });
+
+      audio.addEventListener('play', syncMusicUI);
+      audio.addEventListener('pause', syncMusicUI);
+    })();
+
   </script>
 </body>
 </html>
