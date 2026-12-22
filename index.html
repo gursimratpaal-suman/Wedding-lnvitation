@@ -781,6 +781,58 @@
         font-size: 0.66rem;
       }
     }
+    /* Constant Slow Falling Rose Petals */
+    .petal-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .rose-petal {
+      position: absolute;
+      top: -12vh;
+      width: var(--petal-size, 12px);
+      height: calc(var(--petal-size, 12px) * 0.72);
+      border-radius: 75% 25% 70% 30% / 65% 35% 65% 35%;
+      background: radial-gradient(
+        circle at 30% 25%,
+        var(--petal-highlight, #f7dce0) 0%,
+        var(--petal-base, #d98a9c) 65%,
+        var(--petal-shade, #b45d73) 100%
+      );
+      opacity: var(--petal-opacity, 0.55);
+      box-shadow: 0 1px 3px rgba(11, 59, 54, 0.08);
+      will-change: transform;
+      animation:
+        petalFall var(--fall-duration, 18s) linear var(--fall-delay, 0s) infinite,
+        petalSway var(--sway-duration, 5.5s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+    }
+
+    @keyframes petalFall {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotate(var(--start-rot, 0deg));
+      }
+      100% {
+        transform: translate3d(var(--drift-x, 45px), 112vh, 0) rotate(var(--end-rot, 240deg));
+      }
+    }
+
+    @keyframes petalSway {
+      0% {
+        margin-left: calc(var(--sway-amp, 18px) * -1);
+      }
+      100% {
+        margin-left: var(--sway-amp, 18px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .petal-layer {
+        display: none;
+      }
+    }
 
   </style>
 </head>
@@ -789,6 +841,8 @@
   <!-- Decorative Checkered Side Borders -->
   <div class="side-trim left" aria-hidden="true"></div>
   <div class="side-trim right" aria-hidden="true"></div>
+  <!-- Falling Rose Petals -->
+  <div class="petal-layer" id="petal-layer" aria-hidden="true"></div>
 
   <main class="page-wrapper">
 
@@ -1239,6 +1293,56 @@
 
       audio.addEventListener('play', syncMusicUI);
       audio.addEventListener('pause', syncMusicUI);
+    })();
+    // Constant Slow Falling Rose Petals (Snow-like Cadence)
+    (function () {
+      const layer = document.getElementById('petal-layer');
+      if (!layer) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+
+      const isMobile = window.innerWidth <= 768;
+      const petalCount = isMobile ? 16 : 28; // Keep low for smooth battery/FPS
+
+      const palettes = [
+        { hi: '#fbe7ea', base: '#e5a3b2', shade: '#c47589' }, // soft blush
+        { hi: '#f6d5dc', base: '#d48296', shade: '#a9556b' }, // muted rose
+        { hi: '#fcf0d9', base: '#e7c68b', shade: '#c59b52' }  // champagne-gold accent
+      ];
+
+      const fragment = document.createDocumentFragment();
+
+      for (let i = 0; i < petalCount; i++) {
+        const petal = document.createElement('span');
+        petal.className = 'rose-petal';
+
+        const palette = palettes[i % palettes.length];
+        const size = (isMobile ? 8 : 9) + Math.random() * (isMobile ? 7 : 9);
+        const fallDuration = 16 + Math.random() * 14; // 16s - 30s (slow, snow-like)
+        const swayDuration = 4.5 + Math.random() * 4.5;
+        const startRot = Math.floor(Math.random() * 360);
+        const endRot = startRot + (Math.random() > 0.5 ? 1 : -1) * (140 + Math.random() * 220);
+
+        petal.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        petal.style.setProperty('--petal-size', `${size.toFixed(1)}px`);
+        petal.style.setProperty('--petal-highlight', palette.hi);
+        petal.style.setProperty('--petal-base', palette.base);
+        petal.style.setProperty('--petal-shade', palette.shade);
+        petal.style.setProperty('--petal-opacity', (0.38 + Math.random() * 0.34).toFixed(2));
+        petal.style.setProperty('--fall-duration', `${fallDuration.toFixed(1)}s`);
+        petal.style.setProperty('--fall-delay', `${(-Math.random() * fallDuration).toFixed(1)}s`);
+        petal.style.setProperty('--sway-duration', `${swayDuration.toFixed(1)}s`);
+        petal.style.setProperty('--sway-delay', `${(-Math.random() * swayDuration).toFixed(1)}s`);
+        petal.style.setProperty('--sway-amp', `${(10 + Math.random() * 20).toFixed(0)}px`);
+        petal.style.setProperty('--drift-x', `${(-35 + Math.random() * 70).toFixed(0)}px`);
+        petal.style.setProperty('--start-rot', `${startRot}deg`);
+        petal.style.setProperty('--end-rot', `${endRot}deg`);
+
+        fragment.appendChild(petal);
+      }
+
+      layer.appendChild(fragment);
     })();
 
   </script>
